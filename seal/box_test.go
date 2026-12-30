@@ -1,7 +1,10 @@
 package seal
 
 import (
+	"bytes"
 	"encoding/hex"
+	"errors"
+	"strings"
 	"testing"
 )
 
@@ -65,4 +68,88 @@ func mustNew(t testing.TB, algorithm Algorithm, boxPurpose string, keys []string
 	}
 
 	return box
+}
+
+func TestOpenRejects(t *testing.T) {
+	box := mustNew(t, AES256GCM, purpose, []string{keyA})
+	sealed := box.Seal([]byte(input), label)
+
+	for name, other := range map[string]*Box{
+		"key":     mustNew(t, AES256GCM, purpose, []string{keyB}),
+		"purpose": mustNew(t, AES256GCM, "myapp/other", []string{keyA}),
+		"salt":    mustNew(t, AES256GCM, purpose, []string{keyA}, WithSalt(salt)),
+	} {
+		if _, err := other.Open(sealed, label); !errors.Is(err, ErrOpen) {
+			t.Errorf("different %s: got %v", name, err)
+		}
+	}
+
+	if _, err := box.Open(sealed, "other label"); !errors.Is(err, ErrOpen) {
+		t.Errorf("different label: got %v", err)
+	}
+
+	for i := range sealed {
+		changed := bytes.Clone(sealed)
+		changed[i] ^= 1
+
+		if _, err := box.Open(changed, label); err == nil {
+			t.Errorf("opened with byte %d changed", i)
+		}
+	}
+
+	for _, bad := range [][]byte{nil, {0}, {255, 1, 2}} {
+		if _, err := box.Open(bad, label); !errors.Is(err, ErrUnknownFormat) {
+			t.Errorf("%v: got %v", bad, err)
+		}
+	}
+}
+
+func TestReseal(t *testing.T) {
+	old := mustNew(t, AES256GCM, purpose, []string{keyA}).Seal([]byte(input), label)
+	box := mustNew(t, AES256GCM, purpose, []string{keyB, keyA})
+
+	fresh, resealed, err := box.Reseal(old, label)
+	if err != nil || !resealed {
+		t.Fatalf("old key: resealed is %t, error is %v", resealed, err)
+	}
+
+	got, err := mustNew(t, AES256GCM, purpose, []string{keyB}).Open(fresh, label)
+	if err != nil || string(got) != input {
+		t.Errorf("open with new key only: got %q, %v", got, err)
+	}
+
+	same, resealed, err := box.Reseal(fresh, label)
+	if err != nil || resealed || !bytes.Equal(same, fresh) {
+		t.Errorf("up to date: got %q, resealed is %t, error is %v", same, resealed, err)
+	}
+
+	if _, _, err := box.Reseal(old, "other label"); !errors.Is(err, ErrOpen) {
+		t.Errorf("different label: got %v", err)
+	}
+}
+
+func TestNewRejects(t *testing.T) {
+	good := []string{keyA}
+
+	for name, create := range map[string]func() (*Box, error){
+		"unknown algorithm": func() (*Box, error) {
+			return New(0, purpose, good)
+		},
+		"no purpose": func() (*Box, error) {
+			return New(AES256GCM, "", good)
+		},
+		"no keys": func() (*Box, error) {
+			return New(AES256GCM, purpose, nil)
+		},
+		"empty salt": func() (*Box, error) {
+			return New(AES256GCM, purpose, good, WithSalt(""))
+		},
+		"short second key": func() (*Box, error) {
+			return New(AES256GCM, purpose, []string{keyA, strings.Repeat("x", MinKeyLength-1)})
+		},
+	} {
+		if _, err := create(); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
 }
