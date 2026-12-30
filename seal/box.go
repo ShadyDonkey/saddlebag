@@ -67,6 +67,8 @@ func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*B
 	return box, nil
 }
 
+// Seal encrypts the input with the Box's active algorithm and binds it to the label.
+// Returns the resulting ciphertext
 func (b *Box) Seal(input []byte, label string) []byte {
 	aead := b.ciphers[b.algorithm][0]
 
@@ -82,14 +84,17 @@ func (b *Box) Seal(input []byte, label string) []byte {
 	)
 }
 
+// Open decrypts a sealed value that is bound to the label.
 func (b *Box) Open(sealed []byte, label string) ([]byte, error) {
 	out, _, err := b.open(sealed, []byte(label))
 
 	return out, err
 }
 
-//
-func (b *Box) Reseal(sealed []byte, label string) ([]byte, bool, error) {
+// Reseal updates the sealed value to use the currently selected algorithm by decrypting it and re-encrypting it if it
+// was not sealed with the Box's active algorithm.
+// If it was already using the active algorithm, resealed will return false.
+func (b *Box) Reseal(sealed []byte, label string) (output []byte, resealed bool, err error) {
 	out, key, err := b.open(sealed, []byte(label))
 	if err != nil {
 		return nil, false, err
@@ -102,7 +107,7 @@ func (b *Box) Reseal(sealed []byte, label string) ([]byte, bool, error) {
 	return b.Seal(out, label), true, nil
 }
 
-func (b *Box) open(sealed, label []byte) (out []byte, key int, err error) {
+func (b *Box) open(sealed, label []byte) (output []byte, key int, err error) {
 	if len(sealed) == 0 {
 		return nil, 0, ErrUnknownFormat
 	}
