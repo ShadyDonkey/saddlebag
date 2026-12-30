@@ -20,22 +20,6 @@ const (
 	sealedAESSalt   = "012d6b39ba34a8a04b866d9fcd1000fb46e63f12181ebfa224d5c2d9095a0a6e6249e4ca53c01d619840b85ee726e5"
 )
 
-func TestSealedNoSaltValuesOpen(t *testing.T) {
-	checkSamplesOpen(
-		t, map[Algorithm]string{
-			AES256GCM: sealedAESNoSalt,
-		},
-	)
-}
-
-func TestSealedSaltValuesOpen(t *testing.T) {
-	checkSamplesOpen(
-		t, map[Algorithm]string{
-			AES256GCM: sealedAESSalt,
-		}, WithSalt(salt),
-	)
-}
-
 func checkSamplesOpen(t *testing.T, samples map[Algorithm]string, opts ...Option) {
 	t.Helper()
 
@@ -68,6 +52,22 @@ func mustNew(t testing.TB, algorithm Algorithm, boxPurpose string, keys []string
 	}
 
 	return box
+}
+
+func TestSealedNoSaltValuesOpen(t *testing.T) {
+	checkSamplesOpen(
+		t, map[Algorithm]string{
+			AES256GCM: sealedAESNoSalt,
+		},
+	)
+}
+
+func TestSealedSaltValuesOpen(t *testing.T) {
+	checkSamplesOpen(
+		t, map[Algorithm]string{
+			AES256GCM: sealedAESSalt,
+		}, WithSalt(salt),
+	)
 }
 
 func TestOpenRejects(t *testing.T) {
