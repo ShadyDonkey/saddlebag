@@ -7,6 +7,7 @@ import (
 	"strconv"
 )
 
+// Algorithm is how a Box encrypts and decrypts values. Every app must choose one.
 type Algorithm byte
 
 const (

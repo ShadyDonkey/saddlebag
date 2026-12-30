@@ -6,18 +6,28 @@ import (
 	"fmt"
 )
 
+// MinKeyLength is the shortest key New accepts, in bytes.
 const MinKeyLength = 32
 
 var (
-	ErrOpen          = errors.New("seal: failed to open value")
+	// ErrOpen means the value was changed, or was sealed with a different key, salt, purpose, or label.
+	ErrOpen = errors.New("seal: failed to open value")
+	// ErrUnknownFormat means the value is empty or its first byte isn't a known format.
 	ErrUnknownFormat = errors.New("seal: unknown format")
 )
 
+// Box seals and opens values bound to a single purpose.
 type Box struct {
 	algorithm Algorithm
 	ciphers   map[Algorithm][]cipher.AEAD
 }
 
+// New returns a Box that seals with the algorithm and the first key provided.
+//
+// Any other keys provided are alternative keys for opening and resealing.
+// Purpose gives each use of the same key its own variation. Purpose can be anything, but recommended to be project name
+// and use, such as "myapp/oauth-tokens".
+// Once purpose is set do not change it, values sealed are bound to the purpose.
 func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*Box, error) {
 	if _, ok := algorithms[algorithm]; !ok {
 		return nil, fmt.Errorf("seal: unknown algorithm: %d", algorithm)
@@ -68,7 +78,7 @@ func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*B
 }
 
 // Seal encrypts the input with the Box's active algorithm and binds it to the label.
-// Returns the resulting ciphertext
+// Returns the resulting ciphertext.
 func (b *Box) Seal(input []byte, label string) []byte {
 	aead := b.ciphers[b.algorithm][0]
 
