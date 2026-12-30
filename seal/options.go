@@ -13,6 +13,8 @@ type options struct {
 
 // WithSalt mixes the given salt into every encryption key. It is recommended if you want an extra layer of security.
 // It is recommended to store salt apart from the keys.
+//
+// Once values are sealed with a salt, do not modify the salt or they won't open.
 func WithSalt(salt string) Option {
 	return func(o *options) error {
 		if salt == "" {

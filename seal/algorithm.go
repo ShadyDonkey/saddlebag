@@ -11,6 +11,7 @@ import (
 type Algorithm byte
 
 const (
+	// AES256GCM encrypts with AES-256 in GCM mode
 	AES256GCM Algorithm = iota + 1
 )
 

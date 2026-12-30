@@ -113,7 +113,7 @@ func (b *Box) Reseal(sealed []byte, label string) (output []byte, resealed bool,
 	}
 
 	if key == 0 && Algorithm(sealed[0]) == b.algorithm {
-		return out, false, nil
+		return sealed, false, nil
 	}
 
 	return b.Seal(out, label), true, nil
