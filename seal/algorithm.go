@@ -1,7 +1,6 @@
 package seal
 
 import (
-	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
 	"crypto/sha256"
@@ -18,21 +17,9 @@ var algorithms = map[Algorithm]func(key []byte) (cipher.AEAD, error){
 	AES256GCM: newAES256GCM,
 }
 
-func newAES256GCM(key []byte) (cipher.AEAD, error) {
-	block, err := aes.NewCipher(key)
-
-	if err != nil {
-		return nil, err
-	}
-
-	return cipher.NewGCMWithRandomNonce(block)
-}
-
-func newCipher(algorithm Algorithm, key, purpose string) (cipher.AEAD, error) {
-	salt := "saddlebag/seal/" + strconv.Itoa(int(algorithm))
-
-	derived, err := hkdf.Key(sha256.New, []byte(key), []byte(salt), purpose, 32)
-
+func newCipher(algorithm Algorithm, key, purpose string, salt []byte) (cipher.AEAD, error) {
+	info := "saddlebag/seal/" + strconv.Itoa(int(algorithm)) + "/" + purpose
+	derived, err := hkdf.Key(sha256.New, []byte(key), salt, info, 32)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,125 @@
+package seal
+
+import (
+	"crypto/cipher"
+	"errors"
+	"fmt"
+)
+
+const MinKeyLength = 32
+
+var (
+	ErrOpen          = errors.New("seal: failed to open value")
+	ErrUnknownFormat = errors.New("seal: unknown format")
+)
+
+type Box struct {
+	algorithm Algorithm
+	ciphers   map[Algorithm][]cipher.AEAD
+}
+
+func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*Box, error) {
+	if _, ok := algorithms[algorithm]; !ok {
+		return nil, fmt.Errorf("seal: unknown algorithm: %s", algorithm)
+	}
+
+	if purpose == "" {
+		return nil, errors.New("seal: no purpose provided")
+	}
+
+	if len(keys) == 0 {
+		return nil, errors.New("seal: no keys provided")
+	}
+
+	var o options
+
+	for _, opt := range opts {
+		if err := opt(&o); err != nil {
+			return nil, err
+		}
+	}
+
+	box := &Box{
+		algorithm: algorithm,
+		ciphers:   make(map[Algorithm][]cipher.AEAD, len(algorithms)),
+	}
+
+	for i, key := range keys {
+		if len(key) < MinKeyLength {
+			return nil, fmt.Errorf(
+				"seal: key %d of %d is shorter than %d bytes",
+				i,
+				len(keys),
+				MinKeyLength,
+			)
+		}
+
+		for a := range algorithms {
+			aead, err := newCipher(a, key, purpose, o.salt)
+			if err != nil {
+				return nil, fmt.Errorf("seal: key %d of %d: %w", i, len(keys), err)
+			}
+
+			box.ciphers[a] = append(box.ciphers[a], aead)
+		}
+	}
+
+	return box, nil
+}
+
+func (b *Box) Seal(input []byte, label string) []byte {
+	aead := b.ciphers[b.algorithm][0]
+
+	sealed := make([]byte, 1, 1+len(input)+aead.Overhead())
+	sealed[0] = byte(b.algorithm)
+
+	//nolint:gosec // underlying cipher makes its own nonce
+	return aead.Seal(
+		sealed,
+		nil,
+		input,
+		[]byte(label),
+	)
+}
+
+func (b *Box) Open(sealed []byte, label string) ([]byte, error) {
+	out, _, err := b.open(sealed, []byte(label))
+
+	return out, err
+}
+
+//
+func (b *Box) Reseal(sealed []byte, label string) ([]byte, bool, error) {
+	out, key, err := b.open(sealed, []byte(label))
+	if err != nil {
+		return nil, false, err
+	}
+
+	if key == 0 && Algorithm(sealed[0]) == b.algorithm {
+		return out, false, nil
+	}
+
+	return b.Seal(out, label), true, nil
+}
+
+func (b *Box) open(sealed, label []byte) (out []byte, key int, err error) {
+	if len(sealed) == 0 {
+		return nil, 0, ErrUnknownFormat
+	}
+
+	aeads, ok := b.ciphers[Algorithm(sealed[0])]
+
+	if !ok {
+		return nil, 0, ErrUnknownFormat
+	}
+
+	for i, aead := range aeads {
+		opened, openErr := aead.Open(nil, nil, sealed[1:], label)
+
+		if openErr == nil {
+			return opened, i, nil
+		}
+	}
+
+	return nil, 0, ErrOpen
+}
