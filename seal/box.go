@@ -20,7 +20,7 @@ type Box struct {
 
 func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*Box, error) {
 	if _, ok := algorithms[algorithm]; !ok {
-		return nil, fmt.Errorf("seal: unknown algorithm: %s", algorithm)
+		return nil, fmt.Errorf("seal: unknown algorithm: %d", algorithm)
 	}
 
 	if purpose == "" {
@@ -48,7 +48,7 @@ func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*B
 		if len(key) < MinKeyLength {
 			return nil, fmt.Errorf(
 				"seal: key %d of %d is shorter than %d bytes",
-				i,
+				i+1,
 				len(keys),
 				MinKeyLength,
 			)
@@ -57,7 +57,7 @@ func New(algorithm Algorithm, purpose string, keys []string, opts ...Option) (*B
 		for a := range algorithms {
 			aead, err := newCipher(a, key, purpose, o.salt)
 			if err != nil {
-				return nil, fmt.Errorf("seal: key %d of %d: %w", i, len(keys), err)
+				return nil, fmt.Errorf("seal: key %d of %d: %w", i+1, len(keys), err)
 			}
 
 			box.ciphers[a] = append(box.ciphers[a], aead)
@@ -91,9 +91,11 @@ func (b *Box) Open(sealed []byte, label string) ([]byte, error) {
 	return out, err
 }
 
-// Reseal updates the sealed value to use the currently selected algorithm by decrypting it and re-encrypting it if it
-// was not sealed with the Box's active algorithm.
-// If it was already using the active algorithm, resealed will return false.
+// Reseal re-encrypts a sealed value if it doesn't use the Box's algorithm and first key. Use it to replace an old key
+// or move to a new algorithm.
+//
+// If resealed is true, save output in place of the old value, but only if the stored value hasn't changed since you
+// read it. If resealed is false, output is the sealed value you passed in.
 func (b *Box) Reseal(sealed []byte, label string) (output []byte, resealed bool, err error) {
 	out, key, err := b.open(sealed, []byte(label))
 	if err != nil {
