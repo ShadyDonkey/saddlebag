@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="FormatOnSaveOptions">
+    <option name="mySelectedFileTypes">
+      <set>
+        <option value="Go" />
+        <option value="Go Template" />
+        <option value="HTML" />
+        <option value="JSON" />
+        <option value="JSON-lines" />
+        <option value="JSON5" />
+        <option value="MDX" />
+        <option value="Makefile" />
+        <option value="Markdown" />
+        <option value="OpenTofu" />
+        <option value="SQL" />
+        <option value="Shell Script" />
+        <option value="SourceMap" />
+        <option value="TOML" />
+        <option value="YAML" />
+        <option value="protobuf" />
+        <option value="prototext" />
+      </set>
+    </option>
+  </component>
+  <component name="GoLinterFmtOnSave">
+    <option name="enabledOnSave" value="true" />
+  </component>
+  <component name="GoLinterSelectedExecutable" path="/opt/homebrew/bin/golangci-lint" />
+  <component name="GoLinterSettings">
+    <option name="fastOnly" value="false" />
+  </component>
+</project>
