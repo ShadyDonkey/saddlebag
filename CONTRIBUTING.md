@@ -64,8 +64,9 @@ PRs](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creat
 2. Add its name to `package` in `.github/workflows/ci.yaml`.
 3. Add its name to `packages` in `release-please-config.json`.
 4. If it has dependencies, copy a `gomod` entry in `.github/dependabot.yaml` and change the folder and group name.
-5. Add it to the table in `README.md`.
-6. If it has rules of its own, add a `CONTRIBUTING.md` to its folder.
+5. Add its name to `scopes` in `.github/workflows/valid-pr.yaml`.
+6. Add it to the table in `README.md`.
+7. If it has rules of its own, add a `CONTRIBUTING.md` to its folder.
 
 ## Releasing
 

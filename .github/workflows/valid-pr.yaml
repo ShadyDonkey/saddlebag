@@ -22,3 +22,13 @@ jobs:
       - uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          scopes: |
+            seal
+            main
+          requireScope: >-
+            ${{ startsWith(github.event.pull_request.title, 'feat')
+            || startsWith(github.event.pull_request.title, 'fix')
+            || startsWith(github.event.pull_request.title, 'perf')
+            || startsWith(github.event.pull_request.title, 'revert')
+            || contains(github.event.pull_request.title, '!:') }}
