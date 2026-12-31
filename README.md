@@ -3,9 +3,9 @@
 Go utilities we got tired of copy-pasting. Each package is its own Go module with its own version. Needs Go 1.27 or
 newer.
 
-| Package | Purpose |
-|---------|---------|
-| TODO    | TODO    |
+| Package                    | Purpose                                                             |
+|----------------------------|---------------------------------------------------------------------|
+| [`seal`](./seal/README.md) | Encrypting and decrypting values with built-in key rotation support |
 
 Install a package by its full path, example:
 
