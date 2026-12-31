@@ -6,6 +6,9 @@
   "separate-pull-requests": true,
   "tag-separator": "/",
   "packages": {
+    "logging": {
+      "component": "logging"
+    },
     "seal": {
       "component": "seal"
     }
