@@ -153,3 +153,19 @@ func TestNewRejects(t *testing.T) {
 		}
 	}
 }
+
+func FuzzOpen(f *testing.F) {
+	box := mustNew(f, AES256GCM, purpose, []string{keyA})
+
+	f.Add([]byte{})
+	f.Add([]byte{byte(AES256GCM), 0})
+	f.Add(box.Seal([]byte(input), "another label"))
+
+	f.Fuzz(
+		func(t *testing.T, sealed []byte) {
+			if _, err := box.Open(sealed, label); err == nil {
+				t.Error("opened a value that was never sealed")
+			}
+		},
+	)
+}
