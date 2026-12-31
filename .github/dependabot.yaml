@@ -11,6 +11,16 @@ updates:
         patterns: [ "*" ]
 
   - package-ecosystem: gomod
+    directory: /logging
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      logging:
+        patterns: [ "*" ]
+
+  - package-ecosystem: gomod
     directory: /seal
     schedule:
       interval: weekly

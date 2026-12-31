@@ -5,7 +5,7 @@ on:
     branches: [ main ]
   pull_request:
   schedule:
-    - cron: "0 6 * * 1" # weekly, to catch newly reported vulnerabilities
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [ seal ]
+        package: [ logging, seal ]
     defaults:
       run:
         working-directory: ${{ matrix.package }}
