@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [ logging, seal ]
+        package: [ logging, seal, self ]
     defaults:
       run:
         working-directory: ${{ matrix.package }}

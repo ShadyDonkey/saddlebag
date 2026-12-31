@@ -11,6 +11,9 @@
     },
     "seal": {
       "component": "seal"
+    },
+    "self": {
+      "component": "self"
     }
   }
 }
