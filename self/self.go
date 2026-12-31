@@ -81,7 +81,6 @@ func Channel() ReleaseChannel {
 
 func newDetails(version, commit, date, channel string, info *debug.BuildInfo) details {
 	recorded := make(map[string]string, len(info.Settings))
-
 	for _, setting := range info.Settings {
 		recorded[setting.Key] = setting.Value
 	}
@@ -95,12 +94,12 @@ func newDetails(version, commit, date, channel string, info *debug.BuildInfo) de
 	}
 
 	if commit == "" {
-		commit = recorded["vsc.revision"]
+		commit = recorded["vcs.revision"]
 	}
 
 	built, err := time.Parse(time.RFC3339, date)
 	if err != nil {
-		built, _ = time.Parse(time.RFC3339, recorded["vsc.time"])
+		built, _ = time.Parse(time.RFC3339, recorded["vcs.time"])
 	}
 
 	d := details{
@@ -113,12 +112,11 @@ func newDetails(version, commit, date, channel string, info *debug.BuildInfo) de
 	switch d.channel {
 	case Dev, Nightly, PreRelease, RC, Release:
 	default:
-		d.channel = channelOf(channel)
+		d.channel = channelOf(d.version)
 	}
 
 	return d
 }
-
 func channelOf(version string) ReleaseChannel {
 	pre := strings.ToLower(semver.Prerelease(version))
 
@@ -137,7 +135,7 @@ func channelOf(version string) ReleaseChannel {
 }
 
 func addV(version string) string {
-	if !strings.HasPrefix(version, "v") && semver.IsValid(version) {
+	if !strings.HasPrefix(version, "v") && semver.IsValid("v"+version) {
 		return "v" + version
 	}
 
