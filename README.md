@@ -9,7 +9,7 @@ newer.
 
 Install a package by its full path, example:
 
-```sh
+```shell
 go get github.com/ShadyDonkey/saddlebag/seal
 ```
 

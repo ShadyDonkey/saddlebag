@@ -21,7 +21,7 @@ go test -run '^$' -fuzz FuzzOpen -fuzztime 30s
 ## Adding an algorithm
 
 1. Put its cipher in its own file, as `aes.go` does. It must make its own random nonce.
-2. Add its entry in `algorithms` to `algorithm.go`, `iota` will assign it's number.
+2. Add its entry in `algorithms` to `algorithm.go`, `iota` will assign its number.
 3. Add its number to `TestAlgorithmNumbers`.
 4. Make a sample with and without a salt, using a separate implementation, as `testdata/generate-outputs.mjs` does. Add
    both to `box_test.go`.
