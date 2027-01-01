@@ -38,10 +38,10 @@ type (
 		ID string
 
 		// Text is the complete plaintext key with prefix, identifier, secret, and check code.
-		Text string
+		Text string `json:"-"`
 
 		// Hash is the SHA-256 hash of Text for storage and verification.
-		Hash []byte
+		Hash []byte `json:"-"`
 	}
 )
 

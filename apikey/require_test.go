@@ -80,7 +80,7 @@ func TestMistypedKeySkipsLookup(t *testing.T) {
 		return caller{}, nil
 	}
 
-	send(Require(mustNew(t, "pipmill"), lookup)(http.NotFoundHandler()), "Bearer "+sample+"x")
+	send(Require(mustNew(t, "myapp"), lookup)(http.NotFoundHandler()), "Bearer "+sample+"x")
 }
 
 func TestErrorHandler(t *testing.T) {

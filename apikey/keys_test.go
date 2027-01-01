@@ -32,13 +32,8 @@ func TestCreate(t *testing.T) {
 	keys := mustNew(t, "myapp_live")
 	key := keys.Create()
 
-	if want := len(
-		"myapp_live_",
-	) + defaultIDLength + len(
-		"_",
-	) + defaultSecretLength + checkCodeLength; len(
-		key.Text,
-	) != want {
+	want := len("myapp_live__") + defaultIDLength + defaultSecretLength + checkCodeLength
+	if len(key.Text) != want {
 		t.Errorf("got %d characters, want %d", len(key.Text), want)
 	}
 
@@ -84,7 +79,7 @@ func TestHashRejects(t *testing.T) {
 		}
 	}
 
-	short := "myapp_abcd_tooshort"
+	short := "myapp_abcdefgh_tooshort"
 
 	for name, text := range map[string]string{
 		"empty":        "",
@@ -106,6 +101,7 @@ func TestPrintingHidesTheSecret(t *testing.T) {
 	var out bytes.Buffer
 
 	slog.New(slog.NewJSONHandler(&out, nil)).Info("created", "key", key)
+	slog.New(slog.NewJSONHandler(&out, nil)).Info("created", "inside", struct{ Key Key }{key})
 	fmt.Fprintf(&out, "%v %+v %s", key, key, key)
 
 	if got := out.String(); strings.Contains(got, key.Text) || !strings.Contains(got, key.ID) {

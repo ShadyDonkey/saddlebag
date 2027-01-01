@@ -54,7 +54,7 @@ myapp_FQLArQCw_Ni8610e2FDaSVsSfjmZVUIsLyLa1m2EX0IySPp
 | Prefix     | `myapp`                            | Shows which app the key is for and makes leaked keys easier to spot. |
 | ID         | `FQLArQCw`                         | A non-secret ID that can be safely stored to quickly identify a key. |
 | Secret     | `Ni8610e2FDaSVsSfjmZVUIsLyLa1m2EX` | Random characters.                                                   |
-| Check code | `0IySPp`                           | Uses CRC32 to validate the key and ensure no typos are made.         |
+| Check code | `0IySPp`                           | Uses CRC32 to catch typos before the lookup.                         |
 
 ### Prefix
 
@@ -94,12 +94,16 @@ package main
 
 func main() {
 	onError := func(w http.ResponseWriter, r *http.Request, err error) {
+		status, body := http.StatusInternalServerError, `{"error":"something went wrong"}`
+
 		if errors.Is(err, apikey.ErrInvalidKey) {
-			http.Error(w, `{"error":"invalid key"}`, http.StatusUnauthorized)
-			return
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			status, body = http.StatusUnauthorized, `{"error":"invalid key"}`
 		}
 
-		http.Error(w, `{"error":"something went wrong"}`, http.StatusInternalServerError)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
 	}
 
 	requireKey := apikey.Require(keys, lookup, apikey.WithErrorHandler(onError))
