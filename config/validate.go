@@ -152,8 +152,7 @@ func split(path string, err error) []problem {
 		return nil
 	}
 
-	var field *fieldError
-	if errors.As(err, &field) {
+	if field, ok := err.(*fieldError); ok {
 		return split(join(path, field.name), field.err)
 	}
 
