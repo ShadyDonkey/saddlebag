@@ -24,24 +24,26 @@ var (
 	validPrefix = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
 )
 
-// Keys creates and recognizes one kind of key
-type Keys struct {
-	prefix       string
-	idLength     int
-	secretLength int
-}
+type (
+	// Keys creates and recognizes one kind of key
+	Keys struct {
+		prefix       string
+		idLength     int
+		secretLength int
+	}
 
-// Key is a generated credential holding its public identifier, complete text, and hash for storage and verification.
-type Key struct {
-	// ID is the public identifier of the key.
-	ID string
+	// Key is a generated credential holding its public identifier, complete text, and hash for storage and verification.
+	Key struct {
+		// ID is the public identifier of the key.
+		ID string
 
-	// Text is the complete plaintext key with prefix, identifier, secret, and check code.
-	Text string
+		// Text is the complete plaintext key with prefix, identifier, secret, and check code.
+		Text string
 
-	// Hash is the SHA-256 hash of Text for storage and verification.
-	Hash []byte
-}
+		// Hash is the SHA-256 hash of Text for storage and verification.
+		Hash []byte
+	}
+)
 
 func (k Key) String() string {
 	return k.ID
