@@ -8,8 +8,8 @@ import (
 
 // Config is an app's log settings. An empty Config logs info and above as JSON.
 type Config struct {
-	Level  Level  `env:"LEVEL"  json:"level"  toml:"level"  yaml:"level"`
-	Format Format `env:"FORMAT" json:"format" toml:"format" yaml:"format"`
+	Level  Level  `config:"optional" env:"LEVEL"  json:"level"  toml:"level"  yaml:"level"`
+	Format Format `config:"optional" env:"FORMAT" json:"format" toml:"format" yaml:"format"`
 }
 
 // New returns a logger that writes to an io.Writer
