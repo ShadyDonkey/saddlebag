@@ -54,6 +54,8 @@ Add parts in the order they're needed.
 
 Start and stop functions can take a context or not, and return an error or not. Use whatever you already have.
 
+If a start function can be slow, use one that takes a context. Otherwise the app can't stop until it returns.
+
 Only add parts that last as long as your app does. If one of them ends by itself, the whole app stops. Anything that
 runs once should be a normal function call before `app.Run`.
 
