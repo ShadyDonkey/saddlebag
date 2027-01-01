@@ -6,48 +6,42 @@ import (
 )
 
 const (
-
-	// DefaultStopTimeout is the default timeout used when stopping a part, equal to 5 seconds.
+	// DefaultStopTimeout is how long each part has to stop, unless WithStopTimeout changes it.
 	DefaultStopTimeout = 5 * time.Second
 
-	// NoLimit is a special value indicating that no timeout limit applies.
+	// NoLimit turns a time limit off.
 	NoLimit time.Duration = -1
 )
 
 type (
-
-	// Option is a functional option for configuring an App.
-	// Its implementations apply settings to an App during construction.
+	// Option configures an App.
 	Option interface {
 		applyToApp(*App)
 	}
 
-	// PartOption is a functional option for configuring a Part.
-	// Its implementations apply settings to a Part during construction.
+	// PartOption configures a Part.
 	PartOption interface {
 		applyToPart(*part)
 	}
 
-	// StopTimeout is an option that limits how long stopping a part may take.
-	// As a PartOption, a non-zero value overrides the app-wide stop timeout.
-	// As an Option, a non-zero value sets the app-wide default; zero leaves it unchanged.
-	// A zero part timeout falls back to the app-wide value.
+	// StopTimeout is what WithStopTimeout returns. It works as an Option and as a PartOption.
 	StopTimeout time.Duration
 
 	appOption func(*App)
 )
 
-// WithStopTimeout returns a StopTimeout that limits how long stopping a part may take.
-// As a part option, a non-zero limit overrides the app-wide stop timeout.
-// As an app option, a non-zero limit sets the app-wide default, while zero leaves it unchanged.
-// A zero part limit falls back to the app-wide value.
+// WithStopTimeout limits how long stopping a part may take. Use it on New for every part, or on a single part to
+// override the app-wide limit.
+//
+// Zero keeps the default. NoLimit turns the limit off, but then one stuck part can keep the app from ever ending.
 func WithStopTimeout(limit time.Duration) StopTimeout {
 	return StopTimeout(limit)
 }
 
-// WithTotalTimeout returns an Option that sets the maximum total duration allowed for stopping all parts.
-// The limit covers the whole shutdown sequence, rather than being applied per part.
-// When it expires, any parts not yet stopped are reported as not stopped.
+// WithTotalTimeout limits how long stopping all parts may take. There is no limit by default, and zero or NoLimit also
+// mean no limit.
+//
+// When time runs out, parts still waiting for their turn are never stopped, and the error from Run names them.
 func WithTotalTimeout(limit time.Duration) Option {
 	return appOption(
 		func(a *App) {
@@ -56,8 +50,8 @@ func WithTotalTimeout(limit time.Duration) Option {
 	)
 }
 
-// WithLogger returns an Option that sets the App's logger to the given logger.
-// If logger is nil, the App's logger is left unchanged.
+// WithLogger logs starts and stops at debug level and problems at error level. Nothing is logged by default, or if
+// logger is nil.
 func WithLogger(logger *slog.Logger) Option {
 	return appOption(
 		func(a *App) {

@@ -9,6 +9,9 @@
     "apikey": {
       "component": "apikey"
     },
+    "lifecycle": {
+      "component": "lifecycle"
+    },
     "logging": {
       "component": "logging"
     },

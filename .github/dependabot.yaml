@@ -21,6 +21,16 @@ updates:
         patterns: [ "*" ]
 
   - package-ecosystem: gomod
+    directory: /lifecycle
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      lifecycle:
+        patterns: [ "*" ]
+
+  - package-ecosystem: gomod
     directory: /logging
     schedule:
       interval: weekly

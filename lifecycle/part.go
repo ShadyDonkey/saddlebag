@@ -8,25 +8,22 @@ import (
 	"time"
 )
 
-// Func is a constraint for start and stop callbacks.
-// It permits functions with no parameters or a context parameter,
-// with either no return value or a single error return.
+// Func is a start or stop callback. It can take a context or not, and return an error or not.
+//
+// A stop callback's context ends at its time limit. One without a context can't tell, but the app still moves on.
 type Func interface {
 	func() | func() error | func(ctx context.Context) | func(ctx context.Context) error
 }
 
 type (
-	// Part is a managed component whose start, run, and/or stop functions are coordinated by an App.
-	// It represents a long-running task, a service with start and stop hooks, or a stop-only hook,
-	// depending on the constructor that created it.
+	// Part is one part of an app, for App.Group. Create it with Go, Service, or OnStop.
 	Part struct {
 		*part
 	}
 
 	runFunc func(ctx context.Context) error
 
-	// part is the internal state for a managed lifecycle component.
-	// It coordinates starting, running, and stopping the component and records its outcome.
+	// part is the internal state of a Part. Go sets run, Service sets start and stop, and OnStop sets only stop.
 	part struct {
 		name        string
 		stopTimeout time.Duration
@@ -40,10 +37,8 @@ type (
 	}
 )
 
-// Go creates a Part that runs the given function in the background when started.
-// The part is identified by name and configured by any provided opts.
-// The run function receives a cancellable context and returns an error when it finishes.
-// Go panics if run is nil; panics during execution are recovered as errors with a stack trace.
+// Go creates a Part that executes run in the background. Its context is canceled on shutdown. If run returns before
+// that, with or without an error, the app stops. Go panics if run is nil.
 func Go(name string, run func(ctx context.Context) error, opts ...PartOption) Part {
 	return newPart(
 		&part{
@@ -53,10 +48,10 @@ func Go(name string, run func(ctx context.Context) error, opts ...PartOption) Pa
 	)
 }
 
-// Service creates a Part with the given name and start and stop callbacks, applying any options.
-// Start and stop may be func(), func() error, func(context.Context), or func(context.Context) error.
-// Start runs synchronously when the Part begins, and stop runs when the Part ends.
-// It panics if start or stop is nil.
+// Service creates a Part that is started with the start callback and stopped with the stop callback. It panics if
+// either is nil.
+//
+// If start takes a context, that context lasts until the part has stopped.
 func Service[Start, Stop Func](name string, start Start, stop Stop, opts ...PartOption) Part {
 	return newPart(
 		&part{
@@ -67,11 +62,8 @@ func Service[Start, Stop Func](name string, start Start, stop Stop, opts ...Part
 	)
 }
 
-// OnStop returns a Part with only a stop hook and no start or run function.
-// The stop function is called when stopping, with a context if it accepts one.
-// Stop may return an error, which is propagated as the Part's stop error.
-// The name identifies the Part; OnStop panics if stop is nil.
-// Panics from stop are recovered as errors, and opts configure the Part.
+// OnStop creates a Part from something that is already open and needs to be closed when the app shuts down, such as a
+// database. It panics if stop is nil.
 func OnStop[Stop Func](name string, stop Stop, opts ...PartOption) Part {
 	return newPart(
 		&part{
@@ -90,10 +82,7 @@ func newPart(p *part, opts []PartOption) Part {
 	return Part{part: p}
 }
 
-// toRunFunc converts a supported Func to a runFunc for execution with a context.
-// It adapts functions with no arguments and/or no error return to the runFunc signature.
-// It panics if f is nil or unsupported, using name in the panic message.
-// The returned runFunc recovers panics and returns them as errors with a stack trace.
+// toRunFunc converts any Func to a runFunc that returns panics as errors with a stack trace. It panics if f is nil.
 func toRunFunc[F Func](name string, f F) runFunc {
 	var run runFunc
 
@@ -129,12 +118,11 @@ func toRunFunc[F Func](name string, f F) runFunc {
 	}
 }
 
-// begin starts the part, returning immediately if it defines only stop and no start.
-// It creates a cancellable context detached from ctx cancellation and stores its cancel function.
-// If run is nil, it calls start synchronously and returns its error; stopping cancels the start context.
-// Otherwise, it launches run in a goroutine, marks the part running, and closes done when run returns.
-// A run error is stored, then cleared if caused by cancellation or if ended accepts it.
-// If run returns nil unexpectedly, ended is called with an ended early error.
+// begin starts the part. Its context ignores ctx's cancellation, so that a stop signal doesn't cancel every part at
+// once, but stopping cancels a start that is still going.
+//
+// If run returns before the part is told to stop, begin calls ended with the reason. When ended returns true, the app
+// already has the error, so end doesn't return it again.
 func (p *part) begin(ctx, stopping context.Context, ended func(error) bool) error {
 	if p.stop != nil && p.start == nil {
 		return nil
@@ -182,7 +170,7 @@ func (p *part) begin(ctx, stopping context.Context, ended func(error) bool) erro
 	return nil
 }
 
-// end stops the part and wait until it has stopped or the ctx ends.
+// end stops the part and waits until it has stopped or ctx ends.
 func (p *part) end(ctx context.Context) error {
 	if p.cancel != nil {
 		defer p.cancel()
