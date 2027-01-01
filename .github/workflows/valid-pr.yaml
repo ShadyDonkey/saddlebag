@@ -25,6 +25,7 @@ jobs:
         with:
           scopes: |
             apikey
+            lifecycle
             logging
             seal
             self
