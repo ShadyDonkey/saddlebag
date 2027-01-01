@@ -7,6 +7,7 @@ newer.
 |----------------------------------|---------------------------------------------------------------------|
 | [`logging`](./logging/README.md) | Setting up `log/slog` from your app's config                        |
 | [`seal`](./seal/README.md)       | Encrypting and decrypting values with built-in key rotation support |
+| [`self`](./self/README.md)       | Reporting an app's own version and checking for a newer one         |
 
 Install a package by its full path, example:
 
