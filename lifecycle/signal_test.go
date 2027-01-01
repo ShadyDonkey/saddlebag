@@ -41,7 +41,7 @@ func TestSignals(t *testing.T) {
 	}{
 		"one SIGTERM":   {"10ms", []syscall.Signal{syscall.SIGTERM}, 0},
 		"one interrupt": {"10ms", []syscall.Signal{syscall.SIGINT}, 0},
-		"second signal": {"1m", []syscall.Signal{syscall.SIGTERM, syscall.SIGINT}, syscall.SIGINT},
+		"second signal": {"10s", []syscall.Signal{syscall.SIGINT, syscall.SIGTERM}, syscall.SIGTERM},
 	} {
 		t.Run(
 			name, func(t *testing.T) {
