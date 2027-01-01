@@ -117,6 +117,7 @@ func newDetails(version, commit, date, channel string, info *debug.BuildInfo) de
 
 	return d
 }
+
 func channelOf(version string) ReleaseChannel {
 	pre := strings.ToLower(semver.Prerelease(version))
 

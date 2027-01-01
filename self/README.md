@@ -11,10 +11,17 @@ go get github.com/ShadyDonkey/saddlebag/self
 ```go
 package main
 
+import (
+	"context"
+	"log/slog"
+
+	"github.com/ShadyDonkey/saddlebag/self"
+)
+
 func main() {
 	slog.Info("starting", "version", self.Version(), "commit", self.Commit(), "channel", self.Channel())
 
-	latest, err := self.Latest(ctx, "ShadyDonkey/myapp")
+	latest, _ := self.Latest(context.Background(), "ShadyDonkey/myapp")
 
 	if latest.NewerThan(self.Version()) {
 		slog.Info("a newer version is available", "version", latest.Version, "url", latest.URL)
