@@ -10,6 +10,7 @@ import (
 	"golang.org/x/mod/semver"
 )
 
+// DO NOT TOUCH THESE. These are set by build flags. Renaming will break apps.
 var (
 	version string
 	commit  string
