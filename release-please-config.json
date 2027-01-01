@@ -10,6 +10,9 @@
     "apikey": {
       "component": "apikey"
     },
+    "config": {
+      "component": "config"
+    },
     "lifecycle": {
       "component": "lifecycle"
     },

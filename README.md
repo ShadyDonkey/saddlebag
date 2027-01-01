@@ -6,6 +6,7 @@ newer.
 | Package                              | Purpose                                                             |
 |--------------------------------------|---------------------------------------------------------------------|
 | [`apikey`](./apikey/README.md)       | Creating API keys and checking them on each request                 |
+| [`config`](./config/README.md)       | Loading your app's settings from a TOML file and checking them      |
 | [`lifecycle`](./lifecycle/README.md) | Starting your app's parts in order and stopping them in reverse     |
 | [`logging`](./logging/README.md)     | Setting up `log/slog` from your app's config                        |
 | [`seal`](./seal/README.md)           | Encrypting and decrypting values with built-in key rotation support |

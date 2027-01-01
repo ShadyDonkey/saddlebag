@@ -152,7 +152,8 @@ func split(path string, err error) []problem {
 		return nil
 	}
 
-	if field, ok := err.(*fieldError); ok {
+	// Not errors.As: it looks inside other errors and would drop the rest of their text.
+	if field, ok := err.(*fieldError); ok { //nolint:errorlint // see above
 		return split(join(path, field.name), field.err)
 	}
 
