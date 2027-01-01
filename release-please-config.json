@@ -6,6 +6,9 @@
   "separate-pull-requests": true,
   "tag-separator": "/",
   "packages": {
+    "apikey": {
+      "component": "apikey"
+    },
     "logging": {
       "component": "logging"
     },

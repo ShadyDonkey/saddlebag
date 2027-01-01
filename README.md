@@ -5,6 +5,7 @@ newer.
 
 | Package                          | Purpose                                                             |
 |----------------------------------|---------------------------------------------------------------------|
+| [`apikey`](./apikey/README.md)   | Creating API keys and checking them on each request                 |
 | [`logging`](./logging/README.md) | Setting up `log/slog` from your app's config                        |
 | [`seal`](./seal/README.md)       | Encrypting and decrypting values with built-in key rotation support |
 | [`self`](./self/README.md)       | Reporting an app's own version and checking for a newer one         |
