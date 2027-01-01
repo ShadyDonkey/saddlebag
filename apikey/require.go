@@ -8,7 +8,7 @@ import (
 )
 
 type (
-	// Lookup resolves a Caller from an API key hash using the given context, returning an error on failure.
+	// Lookup resolves a Caller from an API key hash. Return ErrInvalidKey if the key is unknown, expired, or removed.
 	Lookup[Caller any] func(ctx context.Context, hash []byte) (Caller, error)
 
 	callerKey[Caller any] struct{}

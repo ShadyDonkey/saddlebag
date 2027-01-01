@@ -7,7 +7,7 @@ import (
 
 const (
 	// MinIDLength is the minimum allowed length for a key ID.
-	MinIDLength     = 6
+	MinIDLength = 6
 
 	// MinSecretLength is the minimum allowed length for a secret.
 	MinSecretLength = 32

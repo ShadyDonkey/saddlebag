@@ -144,7 +144,7 @@ func randomText(length int) string {
 		_, _ = rand.Read(random)
 
 		for _, b := range random {
-			if int(b) < limit && len(text) < limit {
+			if int(b) < limit && len(text) < length {
 				text = append(text, alphabet[int(b)%len(alphabet)])
 			}
 		}
