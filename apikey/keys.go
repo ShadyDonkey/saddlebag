@@ -1,6 +1,7 @@
 package apikey
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"errors"
@@ -30,6 +31,9 @@ type (
 		prefix       string
 		idLength     int
 		secretLength int
+		codes        []codeFunc
+		signed       bool
+		mixed        bool
 	}
 
 	// Key is a generated credential holding its public identifier, complete text, and hash for storage and verification.
@@ -66,6 +70,7 @@ func New(prefix string, opts ...Option) (*Keys, error) {
 		prefix:       prefix,
 		idLength:     defaultIDLength,
 		secretLength: defaultSecretLength,
+		codes:        []codeFunc{checkCode},
 	}
 
 	for _, opt := range opts {
@@ -74,14 +79,19 @@ func New(prefix string, opts ...Option) (*Keys, error) {
 		}
 	}
 
+	if keys.mixed && !keys.signed {
+		return nil, errors.New("apikey: WithMixedKeys needs WithSigningSecrets")
+	}
+
 	return keys, nil
 }
 
 // Create returns a new Key with a random ID and secret, prefix, check code, and SHA-256 hash of its text.
+// With WithSigningSecrets, the check code is signed with the first secret.
 func (k *Keys) Create() Key {
 	id := randomText(k.idLength)
 	text := k.prefix + "_" + id + "_" + randomText(k.secretLength)
-	text += checkCode(text)
+	text += k.codes[0](text)
 
 	return Key{
 		ID:   id,
@@ -92,6 +102,7 @@ func (k *Keys) Create() Key {
 
 // Hash validates text as a key created by Keys and returns its SHA-256 hash.
 // It returns ErrInvalidKey if the prefix, ID, secret, check code, lengths, or characters are invalid.
+// With WithMixedKeys, the check code can be anything of the right length and characters.
 func (k *Keys) Hash(text string) ([]byte, error) {
 	rest, ok := strings.CutPrefix(text, k.prefix+"_")
 	if !ok {
@@ -105,11 +116,21 @@ func (k *Keys) Hash(text string) ([]byte, error) {
 	}
 
 	split := len(text) - checkCodeLength
-	if checkCode(text[:split]) != text[split:] {
+	if !k.mixed && !k.isCode(text[:split], text[split:]) {
 		return nil, ErrInvalidKey
 	}
 
 	return hash(text), nil
+}
+
+func (k *Keys) isCode(text, code string) bool {
+	for _, makeCode := range k.codes {
+		if hmac.Equal([]byte(makeCode(text)), []byte(code)) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func hash(text string) []byte {
@@ -123,12 +144,15 @@ func isPart(text string, shortest, longest int) bool {
 }
 
 func checkCode(text string) string {
-	sum := crc32.ChecksumIEEE([]byte(text))
+	return encodeCode(uint64(crc32.ChecksumIEEE([]byte(text))))
+}
+
+func encodeCode(sum uint64) string {
 	code := make([]byte, checkCodeLength)
 
 	for i := range code {
-		code[checkCodeLength-1-i] = alphabet[sum%uint32(len(alphabet))]
-		sum /= uint32(len(alphabet))
+		code[checkCodeLength-1-i] = alphabet[sum%uint64(len(alphabet))]
+		sum /= uint64(len(alphabet))
 	}
 
 	return string(code)
