@@ -25,6 +25,7 @@ jobs:
         with:
           scopes: |
             apikey
+            config
             lifecycle
             logging
             seal
