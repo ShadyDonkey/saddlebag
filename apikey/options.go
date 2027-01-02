@@ -57,8 +57,8 @@ func WithSecretLength(length int) Option {
 }
 
 // WithSigningSecrets returns an Option that signs each key's check code, so made-up keys are rejected before the
-// lookup. The first secret signs new keys, and keys signed with any of them are accepted. Keep an old secret in the list
-// until every key signed with it has been replaced.
+// lookup. The first secret signs new keys, and keys signed with any of them are accepted. Keep an old secret in the
+// list until every key signed with it has been replaced.
 //
 // Keys that aren't signed are rejected unless you also use WithMixedKeys.
 // It returns an error if there are no secrets or one is shorter than MinSigningSecretLength.
