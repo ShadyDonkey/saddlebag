@@ -153,8 +153,8 @@ func checkSection(t reflect.Type, path string, parents []reflect.Type) []problem
 				add(path, fmt.Errorf(`%s can't be a setting: tag it toml:"-"`, fieldType))
 			}
 		case slices.Contains(parents, section):
-			if !f.optional && !inList {
-				add(path, errors.New("a section inside itself must be optional"))
+			if !inList && (!f.optional || fieldType.Kind() != reflect.Pointer) {
+				add(path, errors.New("a section inside itself must be an optional pointer"))
 			}
 		default:
 			problems = append(problems, checkSection(section, path, parents)...)

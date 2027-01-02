@@ -388,6 +388,53 @@ func TestListsAndNamedSections(t *testing.T) {
 	check(t, ParseTOML(nil, new(config)), "servers: required", "regions: required")
 }
 
+func TestPointerToList(t *testing.T) {
+	type server struct {
+		Host string
+	}
+
+	type config struct {
+		List *[]server
+		Map  *map[string]server
+	}
+
+	check(t, ParseTOML(nil, new(config)), "list: required", "map: required")
+	check(t, ParseTOML(nil, &config{List: new([]server), Map: new(map[string]server)}))
+}
+
+func TestEmptyItems(t *testing.T) {
+	cfg := struct {
+		Text    map[string]string
+		Numbers []int
+		Ports   []Env[int]
+	}{Text: map[string]string{"a": "default"}}
+
+	check(
+		t, ParseTOML([]byte("text.a = ''\nnumbers = [1, '']\nports = ['']"), &cfg),
+		"line 2: numbers[1]: not a whole number",
+		"line 3: ports[0]: not a whole number",
+	)
+
+	if cfg.Text["a"] != "" {
+		t.Errorf("got %q, want the file's empty text", cfg.Text["a"])
+	}
+}
+
+func TestListInsteadOfSingleValue(t *testing.T) {
+	check(
+		t, ParseTOML(
+			[]byte("token = ['${TEST_NOT_SET}']\nname = { a = 'x' }"), new(
+				struct {
+					Token Secret
+					Name  Env[string]
+				},
+			),
+		),
+		"line 1: token: not a single value",
+		"line 2: name: not a single value",
+	)
+}
+
 func TestSections(t *testing.T) {
 	type inner struct {
 		Name  string `toml:"name"`
@@ -493,6 +540,14 @@ func TestExternal(t *testing.T) {
 	)
 }
 
+type endlessParent struct {
+	Parent *endlessChild
+}
+
+type endlessChild struct {
+	Child endlessParent `config:"optional"`
+}
+
 type loop struct {
 	Next *loop `toml:"next"`
 }
@@ -574,7 +629,10 @@ func TestTagMistakes(t *testing.T) {
 			new(struct{ *Common }),
 			"Common: an embedded pointer needs a toml name",
 		},
-		"endless section": {new(loop), "next: a section inside itself must be optional"},
+		"endless section": {new(loop), "next: a section inside itself must be an optional pointer"},
+		"endless optional section": {
+			new(endlessParent), "parent.child: a section inside itself must be an optional pointer",
+		},
 		"wrong Validate": {
 			new(
 				struct {

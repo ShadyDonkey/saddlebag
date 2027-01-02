@@ -63,7 +63,7 @@ func (l *loader) fields(v reflect.Value, tree, unknown map[string]any, path stri
 		path := join(path, f.name)
 		f.external = f.external || external
 
-		if section, _ := sectionIn(target.Type()); section != nil && !found {
+		if section, inList := sectionIn(target.Type()); section != nil && !inList && !found {
 			l.missingSection(target, path, f)
 
 			continue
@@ -119,24 +119,19 @@ func (l *loader) useDefault(target reflect.Value, path string, f field, r result
 
 // missingSection handles a section that isn't in the file.
 func (l *loader) missingSection(target reflect.Value, path string, f field) {
-	kind := target.Kind()
-
-	switch {
-	case kind != reflect.Struct && kind != reflect.Pointer:
-		if !f.external && !f.optional && target.Len() == 0 {
-			l.add(path, errors.New("required"))
-		}
-	case f.external || (f.optional && kind == reflect.Pointer):
+	if f.external || (f.optional && target.Kind() == reflect.Pointer) {
 		l.skip[path] = true
-	default:
-		// This fills in the section's defaults. If the section is required, it also reports each missing setting.
-		before := len(l.problems)
-		l.section(alloc(target), nil, path, false)
 
-		if f.optional {
-			l.problems = l.problems[:before]
-			l.skip[path] = true
-		}
+		return
+	}
+
+	// This fills in the section's defaults. If the section is required, it also reports each missing setting.
+	before := len(l.problems)
+	l.section(alloc(target), nil, path, false)
+
+	if f.optional {
+		l.problems = l.problems[:before]
+		l.skip[path] = true
 	}
 }
 
@@ -222,10 +217,16 @@ func (l *loader) setSingle(target reflect.Value, value any, path string) result 
 	}
 
 	var err error
-	if isText(target.Type()) {
-		err = setText(target, text)
-	} else {
-		err = setPlain(target, value, text)
+
+	switch value.(type) {
+	case []any, map[string]any:
+		err = errors.New("not a single value")
+	default:
+		if isText(target.Type()) {
+			err = setText(target, text)
+		} else {
+			err = setPlain(target, value, text)
+		}
 	}
 
 	if err != nil {
@@ -288,8 +289,16 @@ func (l *loader) setMap(target reflect.Value, value any, path string, external b
 
 // setItem stores a value in a list or map. Unlike a setting, it can be empty, but its variables must be set.
 func (l *loader) setItem(target reflect.Value, value any, path string, external bool) {
-	if r := l.set(target, value, path, external); r.unset != "" {
+	before := len(l.problems)
+	r := l.set(target, value, path, external)
+
+	switch {
+	case r.unset != "":
 		l.add(path, notSet(r.unset))
+	case !r.given && len(l.problems) == before:
+		if err := setText(alloc(target), ""); err != nil {
+			l.add(path, err)
+		}
 	}
 }
 
