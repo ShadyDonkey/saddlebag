@@ -1,6 +1,7 @@
 package apikey
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -11,6 +12,9 @@ const (
 
 	// MinSecretLength is the minimum allowed length for a secret.
 	MinSecretLength = 32
+
+	// MinSigningSecretLength is the minimum allowed length for a signing secret, in bytes.
+	MinSigningSecretLength = 32
 
 	defaultIDLength     = 8
 	defaultSecretLength = 32
@@ -47,6 +51,57 @@ func WithSecretLength(length int) Option {
 		}
 
 		k.secretLength = length
+
+		return nil
+	}
+}
+
+// WithSigningSecrets returns an Option that signs each key's check code, so made-up keys are rejected before the
+// lookup. The first secret signs new keys, and keys signed with any of them are accepted. Keep an old secret in the list
+// until every key signed with it has been replaced.
+//
+// Keys that aren't signed are rejected unless you also use WithMixedKeys.
+// It returns an error if there are no secrets or one is shorter than MinSigningSecretLength.
+func WithSigningSecrets(secrets []string) Option {
+	return func(k *Keys) error {
+		if len(secrets) == 0 {
+			return errors.New("apikey: no signing secrets provided")
+		}
+
+		codes := make([]codeFunc, 0, len(secrets))
+
+		for i, secret := range secrets {
+			if len(secret) < MinSigningSecretLength {
+				return fmt.Errorf(
+					"apikey: signing secret %d of %d is shorter than %d bytes",
+					i+1,
+					len(secrets),
+					MinSigningSecretLength,
+				)
+			}
+
+			code, err := newSignedCode(secret)
+			if err != nil {
+				return fmt.Errorf("apikey: signing secret %d of %d: %w", i+1, len(secrets), err)
+			}
+
+			codes = append(codes, code)
+		}
+
+		k.codes = codes
+		k.signed = true
+
+		return nil
+	}
+}
+
+// WithMixedKeys returns an Option that accepts unsigned keys, and keys signed with a secret you no longer have,
+// alongside signed ones. Use it with WithSigningSecrets while you replace those keys, then remove it.
+//
+// Until you remove it, check codes aren't checked, so made-up and mistyped keys reach your lookup.
+func WithMixedKeys() Option {
+	return func(k *Keys) error {
+		k.mixed = true
 
 		return nil
 	}

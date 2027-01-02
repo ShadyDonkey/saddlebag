@@ -49,12 +49,12 @@ Authorization: Bearer <key>
 myapp_FQLArQCw_Ni8610e2FDaSVsSfjmZVUIsLyLa1m2EX0IySPp
 ```
 
-| Part       | Example                            | Purpose                                                              |
-|------------|------------------------------------|----------------------------------------------------------------------|
-| Prefix     | `myapp`                            | Shows which app the key is for and makes leaked keys easier to spot. |
-| ID         | `FQLArQCw`                         | A non-secret ID that can be safely stored to quickly identify a key. |
-| Secret     | `Ni8610e2FDaSVsSfjmZVUIsLyLa1m2EX` | Random characters.                                                   |
-| Check code | `0IySPp`                           | Uses CRC32 to catch typos before the lookup.                         |
+| Part       | Example                            | Purpose                                                                            |
+|------------|------------------------------------|------------------------------------------------------------------------------------|
+| Prefix     | `myapp`                            | Shows which app the key is for and makes leaked keys easier to spot.               |
+| ID         | `FQLArQCw`                         | A non-secret ID that can be safely stored to quickly identify a key.               |
+| Secret     | `Ni8610e2FDaSVsSfjmZVUIsLyLa1m2EX` | Random characters.                                                                 |
+| Check code | `0IySPp`                           | Catches typos before the lookup. Uses CRC32, or HMAC when [signed](#signing-keys). |
 
 ### Prefix
 
@@ -81,6 +81,48 @@ return `apikey.ErrInvalidKey` if the key shouldn't be accepted.
 | `apikey.WithSecretLength` | Changes the length of the secret. | 32      | 32  | 256 |
 
 You can change these at any time. They only affect new keys, so existing ones will continue to work.
+
+`apikey.WithSigningSecrets` and `apikey.WithMixedKeys` are covered in [Signing keys](#signing-keys).
+
+## Signing keys
+
+Anyone can make up a key with a correct check code, and each one costs you a lookup. Sign your keys and only your app
+can make the check code, so made-up keys are rejected before the lookup. Signed keys have the same length and layout.
+
+```go
+package main
+
+func main() {
+	keys, err := apikey.New("myapp", apikey.WithSigningSecrets([]string{newSecret, oldSecret}))
+}
+```
+
+Secrets must be random and at least 32 bytes. You can make one with `openssl rand -base64 32`.
+
+Signing doesn't replace your lookup or a rate limit. Real and removed keys still reach the lookup every time.
+
+### Replacing a secret
+
+1. Add the new secret to the front of the list. It signs new keys, and keys signed with the old one still work.
+2. Replace every key signed with the old secret. Your users hold the keys, so your app can't sign them again.
+3. Remove the old secret. Any key still signed with it stops working.
+
+### Signing an app that already has keys
+
+Unsigned keys are rejected once you turn on signing. Add `apikey.WithMixedKeys` to accept both while you replace them:
+
+```go
+package main
+
+func main() {
+	keys, err := apikey.New("myapp", apikey.WithSigningSecrets(secrets), apikey.WithMixedKeys())
+}
+```
+
+Remove it once the old keys are replaced. Until then the check code isn't checked, so made-up and mistyped keys reach
+your lookup.
+
+This also helps if you lose a secret, as it lets the keys signed with it work while you replace them.
 
 ## Middleware
 
@@ -141,8 +183,8 @@ itself against your records.
 
 ## Errors
 
-| Error                  | Reason                                                                      |
-|------------------------|-----------------------------------------------------------------------------|
-| `apikey.ErrInvalidKey` | The key is missing, mistyped, a different kind, or your lookup rejected it. |
+| Error                  | Reason                                                                                         |
+|------------------------|------------------------------------------------------------------------------------------------|
+| `apikey.ErrInvalidKey` | The key is missing, mistyped, a different kind, not signed by you, or your lookup rejected it. |
 
 Any other error from `apikey.Check` came from your lookup.
