@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -400,6 +401,36 @@ func TestPointerToList(t *testing.T) {
 
 	check(t, ParseTOML(nil, new(config)), "list: required", "map: required")
 	check(t, ParseTOML(nil, &config{List: new([]server), Map: new(map[string]server)}))
+}
+
+func TestSecrets(t *testing.T) {
+	type config struct {
+		Keys Secrets `toml:"keys"`
+	}
+
+	t.Setenv("TEST_KEY", "new")
+
+	var cfg config
+
+	check(t, ParseTOML([]byte("keys = ['${TEST_KEY}', 'old']"), &cfg))
+
+	if got := cfg.Keys.Get(); !slices.Equal(got, []string{"new", "old"}) {
+		t.Errorf("got %q", got)
+	}
+
+	cfg = config{Keys: Secrets{NewSecret("default")}}
+	check(t, ParseTOML(nil, &cfg))
+
+	if got := cfg.Keys.Get(); !slices.Equal(got, []string{"default"}) {
+		t.Errorf("got %q, want the default", got)
+	}
+
+	check(t, ParseTOML(nil, new(config)), "keys: required")
+	check(t, ParseTOML([]byte("keys = 'hunter2'"), new(config)), "line 1: keys: not a list")
+	check(
+		t, ParseTOML([]byte("keys = [\n'hunter2',\n'${TEST_NOT_SET}',\n]"), new(config)),
+		"line 3: keys[1]: ${TEST_NOT_SET} is not set",
+	)
 }
 
 func TestEmptyItems(t *testing.T) {

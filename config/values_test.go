@@ -12,32 +12,38 @@ import (
 
 type settings struct {
 	Token   Secret   `json:"token"`
+	Keys    Secrets  `json:"keys"`
 	Port    Env[int] `json:"port"`
 	Timeout Duration `json:"timeout"`
 	Size    ByteSize `json:"size"`
 	hidden  Secret
+	hiddens Secrets
 }
 
 func TestPrinting(t *testing.T) {
-	s := settings{NewSecret("hunter2"), Value(8080), Duration(time.Hour), 10 * MB, NewSecret("hunter2")}
+	secret := NewSecret("hunter2")
+	keys := Secrets{secret, secret}
+	s := settings{secret, keys, Value(8080), Duration(time.Hour), 10 * MB, secret, keys}
 
 	text, err := json.Marshal(s)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if want := `{"token":"[redacted]","port":8080,"timeout":"1h0m0s","size":"10MB"}`; string(text) != want {
+	want := `{"token":"[redacted]","keys":["[redacted]","[redacted]"],"port":8080,"timeout":"1h0m0s","size":"10MB"}`
+	if string(text) != want {
 		t.Errorf("got %s, want %s", text, want)
 	}
 
 	var out bytes.Buffer
 
 	for _, handler := range []slog.Handler{slog.NewJSONHandler(&out, nil), slog.NewTextHandler(&out, nil)} {
-		slog.New(handler).Info("m", "all", s, "pointer", &s, "token", s.Token, "port", s.Port, "timeout", s.Timeout)
+		slog.New(handler).
+			Info("m", "all", s, "pointer", &s, "token", s.Token, "keys", s.Keys, "port", s.Port, "timeout", s.Timeout)
 	}
 
 	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%d"} {
-		fmt.Fprintf(&out, verb+verb+verb, s, &s, s.Token)
+		fmt.Fprintf(&out, verb+verb+verb+verb, s, &s, s.Token, s.Keys)
 	}
 
 	if strings.Contains(out.String(), "hunter2") || strings.Contains(out.String(), fmt.Sprintf("%x", "hunter2")) {
@@ -76,7 +82,7 @@ func TestByteSize(t *testing.T) {
 
 func TestRequired(t *testing.T) {
 	for name, value := range map[string]any{
-		"text": "", "secret": Secret{}, "env": Env[int]{}, "list": []string{}, "nil": nil,
+		"text": "", "secret": Secret{}, "env": Env[int]{}, "list": []string{}, "secrets": Secrets{}, "nil": nil,
 	} {
 		if err := Required(name, value); err == nil || err.Error() != name+": required" {
 			t.Errorf("%s: got %v", name, err)
