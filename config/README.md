@@ -106,6 +106,7 @@ Most Go types work as they are. These add something extra, and you read them wit
 |-------------------|-------------------------|---------------------------------------------------|
 | `config.Env[int]` | `8080` or `"${PORT}"`   | A number or `bool` that can come from a variable. |
 | `config.Secret`   | `"${TOKEN}"`            | Shows `[redacted]` when it's printed or logged.   |
+| `config.Secrets`  | `["${NEW}", "${OLD}"]`  | A list of secrets, such as encryption keys.       |
 | `config.Duration` | `"1h30m"`               | A length of time.                                 |
 | `config.ByteSize` | `"1.5GB"` or `"512KiB"` | A size in bytes.                                  |
 

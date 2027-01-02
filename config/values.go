@@ -119,6 +119,19 @@ func (s *Secret) UnmarshalText(text []byte) error {
 	return nil
 }
 
+// Secrets is a list of secrets, such as the keys for the seal package. Each one is hidden like a Secret.
+type Secrets []Secret
+
+// Get returns the real values.
+func (s Secrets) Get() []string {
+	values := make([]string, len(s))
+	for i, secret := range s {
+		values[i] = secret.Get()
+	}
+
+	return values
+}
+
 // Duration is a length of time, such as "30s" or "1h30m".
 type Duration time.Duration
 
